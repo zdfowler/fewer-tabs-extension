@@ -1,0 +1,19 @@
+# Node / build
+node_modules/
+dist/
+web-ext-artifacts/
+*.xpi
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Test / coverage
+coverage/
+.vitest-cache/
+
+# Env
+.env
+.env.*
