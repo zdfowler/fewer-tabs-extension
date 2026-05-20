@@ -25,3 +25,58 @@ describe("matches — kind: origin", () => {
     expect(matches(canonicalize("https://mail.outlook.com/x"), pattern)).toBe(false);
   });
 });
+
+describe("matches — kind: origin-path-prefix", () => {
+  const pattern: MatchPattern = {
+    kind: "origin-path-prefix",
+    origin: "https://github.com",
+    path: "/acme/repo-a",
+  };
+
+  it("matches exact path", () => {
+    expect(matches(canonicalize("https://github.com/acme/repo-a"), pattern)).toBe(true);
+  });
+  it("matches with deeper path (truncated to 2 segments)", () => {
+    expect(matches(canonicalize("https://github.com/acme/repo-a/issues/1"), pattern)).toBe(true);
+  });
+  it("does not match different repo", () => {
+    expect(matches(canonicalize("https://github.com/acme/repo-b"), pattern)).toBe(false);
+  });
+  it("does not match different org", () => {
+    expect(matches(canonicalize("https://github.com/other/repo-a"), pattern)).toBe(false);
+  });
+  it("does not match different scheme", () => {
+    expect(matches(canonicalize("http://github.com/acme/repo-a"), pattern)).toBe(false);
+  });
+  it("does not match different host", () => {
+    expect(matches(canonicalize("https://gitlab.com/acme/repo-a"), pattern)).toBe(false);
+  });
+
+  it("matches when pattern path is /", () => {
+    const rootPattern: MatchPattern = {
+      kind: "origin-path-prefix",
+      origin: "https://outlook.com",
+      path: "/",
+    };
+    expect(matches(canonicalize("https://outlook.com/mail/0"), rootPattern)).toBe(true);
+    expect(matches(canonicalize("https://outlook.com"), rootPattern)).toBe(true);
+  });
+
+  it("matches when pattern path is empty", () => {
+    const emptyPattern: MatchPattern = {
+      kind: "origin-path-prefix",
+      origin: "https://outlook.com",
+      path: "",
+    };
+    expect(matches(canonicalize("https://outlook.com/mail/0"), emptyPattern)).toBe(true);
+  });
+
+  it("does not match prefix substring without segment boundary", () => {
+    const p: MatchPattern = {
+      kind: "origin-path-prefix",
+      origin: "https://example.com",
+      path: "/foo",
+    };
+    expect(matches(canonicalize("https://example.com/foobar"), p)).toBe(false);
+  });
+});
