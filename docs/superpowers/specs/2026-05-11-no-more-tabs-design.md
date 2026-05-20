@@ -54,7 +54,7 @@ Three `MatchPattern` kinds are supported:
 
 - `origin` — matches any URL with the same scheme + host.
 - `origin-path-prefix` (**default**) — matches scheme + host AND the canonical path starts with the configured path. Path field is capped at 2 segments; the options UI enforces this.
-- `url-pattern` — advanced escape hatch. A Firefox-style match pattern (glob). **Not subject to the 2-segment cap** — this is the opt-out for power-user rules such as `*://*.atlassian.net/browse/*`.
+- `url-pattern` — advanced power-user rule. A Firefox-style match pattern (glob), tested against the canonical key (not the raw URL). Useful for cross-host or cross-subdomain rules like `*://*.atlassian.net/browse/*`. The glob still operates on canonical-form URLs, so it cannot reference query strings, fragments, or path segments beyond the second. The options page validates globs at save-time (`validateUrlPatternGlob` in `src/shared/glob-validation.ts`) and rejects globs that contain `?` or `#`, or more than two path segments.
 
 Pinned tabs are converted into implicit `origin-path-prefix` patterns at decision time.
 
@@ -144,7 +144,7 @@ type ProtectedSite = {
 type MatchPattern =
   | { kind: "origin"; origin: string }
   | { kind: "origin-path-prefix"; origin: string; path: string } // path: ≤ 2 segments, enforced in UI
-  | { kind: "url-pattern"; glob: string };                       // advanced, not segment-capped
+  | { kind: "url-pattern"; glob: string };                       // matched against canonical key; validated at save-time
 ```
 
 **Pinned tabs are not stored** — they are queried live via `browser.tabs.query({ pinned: true })` and converted into implicit `origin-path-prefix` patterns at decision time.
@@ -173,7 +173,8 @@ canonicalize(rawUrl: string): CanonicalUrl
 matches(url: CanonicalUrl, pattern: MatchPattern): boolean
 // origin:              url.scheme+host === pattern.origin
 // origin-path-prefix:  above AND url path starts with pattern.path
-// url-pattern:         glob.test(rawUrl) — uses Firefox-style match patterns
+// url-pattern:         glob.test(canonicalKey) — Firefox-style match pattern,
+//                      tested against the canonical form (not the raw URL).
 
 findProtectingPattern(
   url: CanonicalUrl,
