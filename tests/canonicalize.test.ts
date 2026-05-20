@@ -56,3 +56,52 @@ describe("canonicalize — strips query and fragment", () => {
     );
   });
 });
+
+describe("canonicalize — path segment truncation", () => {
+  it("keeps 0 segments when no path", () => {
+    expect(canonicalize("https://example.com").canonicalKey).toBe(
+      "https://example.com",
+    );
+  });
+  it("keeps 0 segments when path is /", () => {
+    expect(canonicalize("https://example.com/").canonicalKey).toBe(
+      "https://example.com",
+    );
+  });
+  it("keeps 1 segment", () => {
+    expect(canonicalize("https://example.com/a").canonicalKey).toBe(
+      "https://example.com/a",
+    );
+  });
+  it("keeps 2 segments", () => {
+    expect(canonicalize("https://example.com/a/b").canonicalKey).toBe(
+      "https://example.com/a/b",
+    );
+  });
+  it("truncates 3 segments to 2", () => {
+    expect(canonicalize("https://example.com/a/b/c").canonicalKey).toBe(
+      "https://example.com/a/b",
+    );
+  });
+  it("truncates 5 segments to 2", () => {
+    expect(canonicalize("https://example.com/a/b/c/d/e").canonicalKey).toBe(
+      "https://example.com/a/b",
+    );
+  });
+  it("collapses consecutive slashes when filtering empties", () => {
+    expect(canonicalize("https://example.com//a//b//c").canonicalKey).toBe(
+      "https://example.com/a/b",
+    );
+  });
+  it("removes trailing slash on truncated path", () => {
+    expect(canonicalize("https://example.com/a/b/").canonicalKey).toBe(
+      "https://example.com/a/b",
+    );
+  });
+  it("exposes pathSegments as the truncated array", () => {
+    expect(canonicalize("https://example.com/a/b/c").pathSegments).toEqual([
+      "a",
+      "b",
+    ]);
+  });
+});
