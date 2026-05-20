@@ -80,3 +80,36 @@ describe("matches — kind: origin-path-prefix", () => {
     expect(matches(canonicalize("https://example.com/foobar"), p)).toBe(false);
   });
 });
+
+describe("matches — kind: url-pattern", () => {
+  it("matches simple wildcard at end (against canonical key)", () => {
+    const p: MatchPattern = {
+      kind: "url-pattern",
+      glob: "https://*.atlassian.net/browse/*",
+    };
+    expect(matches(canonicalize("https://acme.atlassian.net/browse/ABC-1"), p)).toBe(true);
+  });
+  it("does not match different path", () => {
+    const p: MatchPattern = {
+      kind: "url-pattern",
+      glob: "https://*.atlassian.net/browse/*",
+    };
+    expect(matches(canonicalize("https://acme.atlassian.net/projects/foo"), p)).toBe(false);
+  });
+  it("matches wildcard scheme", () => {
+    const p: MatchPattern = {
+      kind: "url-pattern",
+      glob: "*://example.com",
+    };
+    expect(matches(canonicalize("https://example.com"), p)).toBe(true);
+    expect(matches(canonicalize("http://example.com"), p)).toBe(true);
+  });
+  it("escapes regex metacharacters in the glob", () => {
+    const p: MatchPattern = {
+      kind: "url-pattern",
+      glob: "https://example.com/a+b",
+    };
+    expect(matches(canonicalize("https://example.com/a+b"), p)).toBe(true);
+    expect(matches(canonicalize("https://example.com/aab"), p)).toBe(false);
+  });
+});
