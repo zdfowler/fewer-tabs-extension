@@ -105,3 +105,41 @@ describe("canonicalize — path segment truncation", () => {
     ]);
   });
 });
+
+describe("canonicalize — host and scheme normalization", () => {
+  it("lowercases uppercase host", () => {
+    expect(canonicalize("https://EXAMPLE.com/a").canonicalKey).toBe(
+      "https://example.com/a",
+    );
+  });
+  it("lowercases mixed-case host", () => {
+    expect(canonicalize("https://GitHub.COM/acme/repo").canonicalKey).toBe(
+      "https://github.com/acme/repo",
+    );
+  });
+  it("preserves http scheme", () => {
+    expect(canonicalize("http://example.com/a").canonicalKey).toBe(
+      "http://example.com/a",
+    );
+  });
+  it("preserves explicit non-default port", () => {
+    expect(canonicalize("https://example.com:8443/a").canonicalKey).toBe(
+      "https://example.com:8443/a",
+    );
+  });
+  it("strips default https port (443)", () => {
+    expect(canonicalize("https://example.com:443/a").canonicalKey).toBe(
+      "https://example.com/a",
+    );
+  });
+  it("strips default http port (80)", () => {
+    expect(canonicalize("http://example.com:80/a").canonicalKey).toBe(
+      "http://example.com/a",
+    );
+  });
+  it("converts IDN host to lowercased punycode", () => {
+    const result = canonicalize("https://bücher.example/a");
+    expect(result.host).toBe("xn--bcher-kva.example");
+    expect(result.canonicalKey).toBe("https://xn--bcher-kva.example/a");
+  });
+});
