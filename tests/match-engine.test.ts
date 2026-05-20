@@ -113,3 +113,66 @@ describe("matches — kind: url-pattern", () => {
     expect(matches(canonicalize("https://example.com/aab"), p)).toBe(false);
   });
 });
+
+describe("findProtectingPattern", () => {
+  const outlookSite: ProtectedSite = {
+    id: "site-outlook",
+    label: "Outlook",
+    pattern: { kind: "origin", origin: "https://outlook.com" },
+    createdAt: 1000,
+  };
+  const githubSite: ProtectedSite = {
+    id: "site-github",
+    label: "GitHub repo-a",
+    pattern: {
+      kind: "origin-path-prefix",
+      origin: "https://github.com",
+      path: "/acme/repo-a",
+    },
+    createdAt: 2000,
+  };
+  const allGithubSite: ProtectedSite = {
+    id: "site-github-all",
+    label: "All of GitHub",
+    pattern: { kind: "origin", origin: "https://github.com" },
+    createdAt: 1500,
+  };
+
+  it("returns the only matching pattern", () => {
+    const result = findProtectingPattern(
+      canonicalize("https://outlook.com/mail"),
+      [outlookSite, githubSite],
+    );
+    expect(result?.id).toBe("site-outlook");
+  });
+
+  it("returns null when no pattern matches", () => {
+    const result = findProtectingPattern(
+      canonicalize("https://example.com"),
+      [outlookSite, githubSite],
+    );
+    expect(result).toBeNull();
+  });
+
+  it("returns the first matching pattern when multiple match (caller-controlled order)", () => {
+    const result = findProtectingPattern(
+      canonicalize("https://github.com/acme/repo-a/issues/1"),
+      [githubSite, allGithubSite],
+    );
+    expect(result?.id).toBe("site-github");
+  });
+
+  it("returns the first matching pattern when reversed", () => {
+    const result = findProtectingPattern(
+      canonicalize("https://github.com/acme/repo-a/issues/1"),
+      [allGithubSite, githubSite],
+    );
+    expect(result?.id).toBe("site-github-all");
+  });
+
+  it("handles empty list", () => {
+    expect(
+      findProtectingPattern(canonicalize("https://outlook.com"), []),
+    ).toBeNull();
+  });
+});
