@@ -143,3 +143,34 @@ describe("canonicalize — host and scheme normalization", () => {
     expect(result.canonicalKey).toBe("https://xn--bcher-kva.example/a");
   });
 });
+
+describe("canonicalize — non-http schemes", () => {
+  it("handles file:// URLs (no host)", () => {
+    const result = canonicalize("file:///home/user/doc.html");
+    expect(result.scheme).toBe("file");
+    expect(result.host).toBe("");
+    expect(result.pathSegments).toEqual(["home", "user"]);
+  });
+  it("handles about:blank", () => {
+    const result = canonicalize("about:blank");
+    expect(result.scheme).toBe("about");
+    expect(result.host).toBe("");
+  });
+  it("handles moz-extension:// URLs", () => {
+    const result = canonicalize("moz-extension://abc-123/options.html");
+    expect(result.scheme).toBe("moz-extension");
+    expect(result.host).toBe("abc-123");
+  });
+});
+
+describe("canonicalize — malformed input", () => {
+  it("throws on non-URL string", () => {
+    expect(() => canonicalize("not a url")).toThrow();
+  });
+  it("throws on empty string", () => {
+    expect(() => canonicalize("")).toThrow();
+  });
+  it("throws on protocol-relative input", () => {
+    expect(() => canonicalize("//example.com/a")).toThrow();
+  });
+});
