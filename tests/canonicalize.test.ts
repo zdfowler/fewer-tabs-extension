@@ -28,3 +28,31 @@ describe("canonicalize — spec example table", () => {
     });
   }
 });
+
+describe("canonicalize — strips query and fragment", () => {
+  it("drops ?query", () => {
+    expect(canonicalize("https://example.com/a/b?x=1").canonicalKey).toBe(
+      "https://example.com/a/b",
+    );
+  });
+  it("drops #fragment", () => {
+    expect(canonicalize("https://example.com/a/b#frag").canonicalKey).toBe(
+      "https://example.com/a/b",
+    );
+  });
+  it("drops both ?query and #fragment", () => {
+    expect(canonicalize("https://example.com/a/b?x=1#f").canonicalKey).toBe(
+      "https://example.com/a/b",
+    );
+  });
+  it("drops empty ?", () => {
+    expect(canonicalize("https://example.com/a?").canonicalKey).toBe(
+      "https://example.com/a",
+    );
+  });
+  it("drops empty #", () => {
+    expect(canonicalize("https://example.com/a#").canonicalKey).toBe(
+      "https://example.com/a",
+    );
+  });
+});
